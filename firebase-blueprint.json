@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "IntentModule": {
+      "title": "IntentModule",
+      "description": "A customizable intent recognition module for routing voice and text commands in OpenJarvis.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable display name of the intent module (2-60 chars)."
+        },
+        "intentKey": {
+          "type": "string",
+          "description": "Unique snake_case intent identifier for routing (2-48 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Natural-language routing criteria used by the AI classifier (4-240 chars)."
+        },
+        "triggerPhrases": {
+          "type": "array",
+          "description": "Up to 10 example trigger phrases or hotwords for this module."
+        },
+        "slotNames": {
+          "type": "array",
+          "description": "Up to 8 slot parameter names to extract from user utterances."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "VOICE_REPLY",
+            "DEVICE_CONTROL",
+            "SET_ALARM_TIMER",
+            "CREATE_MEMO",
+            "WEB_LOOKUP",
+            "CODE_STUDIO",
+            "DESIGN_STUDIO",
+            "CUSTOM_PROMPT"
+          ],
+          "description": "Android, coding, design, or assistant action handler bound to this module."
+        },
+        "responseTemplate": {
+          "type": "string",
+          "description": "Custom response guidance or system prompt suffix (0-300 chars)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this module participates in active intent classification."
+        },
+        "priorityWeight": {
+          "type": "integer",
+          "description": "Routing priority weight from 1 to 10."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "intentKey",
+        "description",
+        "triggerPhrases",
+        "slotNames",
+        "actionType",
+        "responseTemplate",
+        "enabled",
+        "priorityWeight",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommandLog": {
+      "title": "CommandLog",
+      "description": "Immutable execution telemetry log for a voice or text command processed by OpenJarvis.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "transcript": {
+          "type": "string",
+          "description": "Recognized voice or typed user command (1-500 chars)."
+        },
+        "inputSource": {
+          "type": "string",
+          "enum": ["VOICE", "TEXT"],
+          "description": "Whether the command originated from SpeechRecognizer or text input."
+        },
+        "matchedModuleId": {
+          "type": "string",
+          "description": "ID of matched IntentModule or fallback_general."
+        },
+        "matchedModuleName": {
+          "type": "string",
+          "description": "Display name of matched module (1-80 chars)."
+        },
+        "matchedIntentKey": {
+          "type": "string",
+          "description": "Resolved intent key (1-60 chars)."
+        },
+        "confidenceScore": {
+          "type": "number",
+          "description": "Classifier confidence between 0.0 and 1.0."
+        },
+        "extractedSlotsJson": {
+          "type": "string",
+          "description": "Serialized JSON object of extracted slot key-value pairs and action payloads (0-4000 chars)."
+        },
+        "assistantReply": {
+          "type": "string",
+          "description": "Generated natural-language response, code, or design spec (1-8000 chars)."
+        },
+        "latencyMs": {
+          "type": "integer",
+          "description": "End-to-end AI classification latency in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when logged (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "transcript",
+        "inputSource",
+        "matchedModuleId",
+        "matchedModuleName",
+        "matchedIntentKey",
+        "confidenceScore",
+        "extractedSlotsJson",
+        "assistantReply",
+        "latencyMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/intentModules/{moduleId}": {
+      "schema": { "$ref": "#/entities/IntentModule" },
+      "description": "Per-user customizable intent recognition modules."
+    },
+    "/users/{userId}/commandLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CommandLog" },
+      "description": "Per-user voice and text command execution logs."
+    }
+  }
+}

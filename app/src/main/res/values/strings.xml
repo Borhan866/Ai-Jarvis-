@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">OpenJarvis</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_chat">Chat</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="voice_hint">Ask me anything…</string>
+    <string name="mic_permission_needed">Microphone permission is needed for live voice capture. You can still type commands below.</string>
+</resources>

@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidIntentModule(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.name is string &&
+             data.name.size() >= 2 &&
+             data.name.size() <= 60 &&
+             data.intentKey is string &&
+             data.intentKey.size() >= 2 &&
+             data.intentKey.size() <= 48 &&
+             data.intentKey.matches('^[a-z0-9_]+$') &&
+             data.description is string &&
+             data.description.size() >= 4 &&
+             data.description.size() <= 240 &&
+             data.triggerPhrases is list &&
+             data.triggerPhrases.size() <= 10 &&
+             (data.triggerPhrases.size() == 0 || (data.triggerPhrases[0] is string && data.triggerPhrases[0].size() <= 80)) &&
+             data.slotNames is list &&
+             data.slotNames.size() <= 8 &&
+             (data.slotNames.size() == 0 || (data.slotNames[0] is string && data.slotNames[0].size() <= 40)) &&
+             data.actionType in [
+               'VOICE_REPLY',
+               'DEVICE_CONTROL',
+               'SET_ALARM_TIMER',
+               'CREATE_MEMO',
+               'WEB_LOOKUP',
+               'CODE_STUDIO',
+               'DESIGN_STUDIO',
+               'CUSTOM_PROMPT'
+             ] &&
+             data.responseTemplate is string &&
+             data.responseTemplate.size() <= 300 &&
+             data.enabled is bool &&
+             data.priorityWeight is int &&
+             data.priorityWeight >= 1 &&
+             data.priorityWeight <= 10;
+    }
+
+    function isValidCommandLog(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.transcript is string &&
+             data.transcript.size() >= 1 &&
+             data.transcript.size() <= 500 &&
+             data.inputSource in ['VOICE', 'TEXT'] &&
+             data.matchedModuleId is string &&
+             data.matchedModuleId.size() >= 1 &&
+             data.matchedModuleId.size() <= 128 &&
+             data.matchedModuleName is string &&
+             data.matchedModuleName.size() >= 1 &&
+             data.matchedModuleName.size() <= 80 &&
+             data.matchedIntentKey is string &&
+             data.matchedIntentKey.size() >= 1 &&
+             data.matchedIntentKey.size() <= 60 &&
+             (data.confidenceScore is float || data.confidenceScore is int) &&
+             data.confidenceScore >= 0.0 &&
+             data.confidenceScore <= 1.0 &&
+             data.extractedSlotsJson is string &&
+             data.extractedSlotsJson.size() <= 4000 &&
+             data.assistantReply is string &&
+             data.assistantReply.size() >= 1 &&
+             data.assistantReply.size() <= 8000 &&
+             data.latencyMs is int &&
+             data.latencyMs >= 0 &&
+             data.latencyMs <= 600000;
+    }
+
+    match /users/{userId}/intentModules/{moduleId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(moduleId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(moduleId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'intentKey', 'description',
+                         'triggerPhrases', 'slotNames', 'actionType',
+                         'responseTemplate', 'enabled', 'priorityWeight',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'intentKey', 'description',
+                         'triggerPhrases', 'slotNames', 'actionType',
+                         'responseTemplate', 'enabled', 'priorityWeight',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidIntentModule(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(moduleId) &&
+                       isValidIntentModule(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'intentKey', 'description', 'triggerPhrases',
+                           'slotNames', 'actionType', 'responseTemplate',
+                           'enabled', 'priorityWeight', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(moduleId);
+    }
+
+    match /users/{userId}/commandLogs/{logId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(logId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(logId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'transcript', 'inputSource',
+                         'matchedModuleId', 'matchedModuleName', 'matchedIntentKey',
+                         'confidenceScore', 'extractedSlotsJson', 'assistantReply',
+                         'latencyMs', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'transcript', 'inputSource',
+                         'matchedModuleId', 'matchedModuleName', 'matchedIntentKey',
+                         'confidenceScore', 'extractedSlotsJson', 'assistantReply',
+                         'latencyMs', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidCommandLog(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(logId);
+    }
+  }
+}

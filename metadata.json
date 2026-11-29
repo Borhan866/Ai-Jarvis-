@@ -2,5 +2,7 @@
   "name": "OpenJarvis",
   "description": "AI voice assistant with customizable intent recognition modules and smart command routing.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
